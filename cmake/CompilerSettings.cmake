@@ -30,7 +30,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         target_link_options(sa_build_settings INTERFACE -fsanitize=thread)
     endif()
     if(SA_ENABLE_COVERAGE)
-        target_compile_options(sa_build_settings INTERFACE --coverage -O0 -g)
+        # Atomic counter updates: our code is multi-threaded, and racing
+        # non-atomic gcov counters produce corrupt (negative) hit counts.
+        target_compile_options(sa_build_settings INTERFACE
+            --coverage -O0 -g -fprofile-update=atomic)
         target_link_options(sa_build_settings INTERFACE --coverage)
     endif()
 endif()

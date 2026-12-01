@@ -13,7 +13,6 @@
 #include <net/if.h>
 #include <netinet/in.h>
 #include <pthread.h>
-#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,7 +28,6 @@ struct sa_host {
     sa_server *server;
     pthread_t server_thread;
     sa_status server_status;
-    volatile sig_atomic_t bots_stop; /* one flag stops every bot */
     host_bot bots[SA_HOST_MAX_BOTS];
     size_t bot_count;
 };
@@ -97,7 +95,10 @@ sa_status sa_host_add_bot(sa_host *host)
     snprintf(bot->config.name, sizeof bot->config.name, "bot-%zu", host->bot_count + 1);
     bot->config.bot = true;
     bot->config.render = false;
-    bot->config.stop_flag = &host->bots_stop;
+    /* No stop flag: a bot is an ordinary network client and leaves when the
+     * server hangs up on it (sa_host_stop). Sharing a flag between threads
+     * would need atomics; the socket already is the synchronisation. */
+    bot->config.stop_flag = NULL;
     if (pthread_create(&bot->thread, NULL, bot_main, bot) != 0) {
         return SA_ERR_RESOURCE;
     }
@@ -115,12 +116,13 @@ void sa_host_stop(sa_host *host)
     if (host == NULL) {
         return;
     }
-    host->bots_stop = 1;
+    /* Stopping the server shuts down every client socket, so the bot
+     * threads notice the closed connection and return on their own. */
+    sa_server_stop(host->server);
+    pthread_join(host->server_thread, NULL);
     for (size_t i = 0; i < host->bot_count; ++i) {
         pthread_join(host->bots[i].thread, NULL);
     }
-    sa_server_stop(host->server);
-    pthread_join(host->server_thread, NULL);
     sa_server_destroy(host->server);
     free(host);
 }
