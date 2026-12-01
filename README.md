@@ -28,7 +28,6 @@ CMake, tests and CI.
 - [Quick start](#quick-start)
 - [Playing over the network](#playing-over-the-network)
 - [Controls and rules](#controls-and-rules)
-- [Terminal client and dedicated server](#terminal-client-and-dedicated-server)
 - [Command-line reference](#command-line-reference)
 - [Development](#development)
 - [Project layout](#project-layout)
@@ -43,7 +42,6 @@ CMake, tests and CI.
 | 📦 **Custom binary protocol** | Length-prefixed frames, version check, every field validated ([PROTOCOL.md](docs/PROTOCOL.md)). |
 | 🧵 **Multi-threaded** | Accept loop, tick thread and one thread per client on the server. Background session thread in the GUI. |
 | 🛡️ **Robust** | Total deadlines against slow peers, sanitized player names, clean shutdown. |
-| ⌨️ **Terminal client** | Dependency-free ANSI client with a built-in autopilot (`--bot`). |
 | ✅ **Project hygiene** | CMake presets, 8 test suites (unit + end-to-end), ASan/UBSan/TSan, coverage, GitHub Actions, conda. |
 
 ## Quick start
@@ -64,8 +62,7 @@ cmake --build --preset release
 ./build/release/arena-gui
 ```
 
-Without raylib, CMake skips the GUI and still builds the server and the
-terminal client.
+Without raylib, CMake skips the GUI and still builds the dedicated server.
 
 <details>
 <summary>Using conda</summary>
@@ -81,7 +78,7 @@ cmake --preset release && cmake --build --preset release
 <summary>Installing system-wide</summary>
 
 ```sh
-cmake --install build/release --prefix ~/.local   # arena-server, arena-client, arena-gui
+cmake --install build/release --prefix ~/.local   # arena-gui, arena-server
 ```
 </details>
 
@@ -105,42 +102,23 @@ Shortcuts, handy for a live demo:
 ./build/release/arena-gui --connect 192.168.1.23     # join a host directly
 ```
 
+**Dedicated server (optional).** To keep the game running on a machine
+nobody plays on, start `./build/release/arena-server` there. Everyone then
+clicks **Join game** with that machine's address.
+
 ## Controls and rules
 
 | Key | Action |
 |-----|--------|
 | `←` `↑` `→` `↓` / `W` `A` `S` `D` / `h` `j` `k` `l` | steer |
-| `B` | add a bot (host only, GUI) |
-| `Esc` (GUI) / `q` (terminal) | leave the game |
+| `B` | add a bot (host only) |
+| `Esc` | leave the game |
 
 - Every tick, each snake moves one cell forward.
 - Hitting a wall, another snake or yourself kills you. Two heads colliding
   kill both snakes.
 - Eating food grows your snake by one segment and scores a point.
 - Dead snakes respawn after 1.5 s at a random free spot, and you keep your score.
-
-## Terminal client and dedicated server
-
-The server also runs standalone, for example on a machine that nobody plays
-on. GUI and terminal clients can play in the same game.
-
-```sh
-./build/release/arena-server                              # on the server machine
-./build/release/arena-gui --connect <server-ip>           # graphical player
-./build/release/arena-client --connect <server-ip>        # terminal player
-./build/release/arena-client --name robo --bot            # a bot for company
-```
-
-```
-+------------------------------------------------------------+
-|                    <>                                      |
-|        aaaaaaaa@@                       <>                 |
-|                             ()bbbbbbbbbbbb                 |
-+------------------------------------------------------------+
- tick 1532     players 2/8
- >    alice           score    12  len  14
-      bob             score     9  len  11
-```
 
 ## Command-line reference
 
@@ -168,20 +146,6 @@ on. GUI and terminal clients can play in the same game.
 | `-f, --food N` | 6 | food items on the board (0..16) |
 | `-s, --seed N` | 0 | RNG seed (same seed, same game) |
 | `-v, --verbose` | off | debug logging |
-</details>
-
-<details>
-<summary><code>arena-client</code>: terminal client</summary>
-
-| Option | Default | Meaning |
-|--------|---------|---------|
-| `-c, --connect HOST` | 127.0.0.1 | server address |
-| `-p, --port PORT` | 5555 | server port |
-| `-n, --name NAME` | `$USER` | 1..15 printable characters |
-| `-b, --bot` | off | let the autopilot play |
-| `--no-color` | off | plain ASCII output |
-| `--headless` | off | don't render (useful with `--bot`) |
-| `--frames N` | 0 (never) | quit after N snapshots |
 </details>
 
 ## Development
@@ -212,7 +176,7 @@ serpent-arena/
 │   ├── common/        protocol, framing, sockets, logging, status codes
 │   ├── game/          pure, deterministic game rules (no I/O, no threads)
 │   ├── server/        multi-threaded server            → arena-server
-│   ├── client/        terminal client, bot, session    → arena-client
+│   ├── client/        connection session, autopilot bot
 │   └── gui/           raylib front end, in-app hosting  → arena-gui
 ├── tests/
 │   ├── unit/          protocol, game, args, buffers, client logic
