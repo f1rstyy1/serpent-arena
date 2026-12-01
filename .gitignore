@@ -1,0 +1,29 @@
+# Build output
+build/
+build-*/
+cmake-build-*/
+compile_commands.json
+
+# Coverage
+*.gcda
+*.gcno
+*.gcov
+coverage*.html
+coverage*.css
+
+# Packaging
+dist/
+*.zip
+
+# Course hand-outs (instructor material, not ours to publish)
+Document.pdf
+Projects Ideas.pdf
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# clangd index
+.cache/

@@ -1,0 +1,12 @@
+# Reproducible build environment.
+#   conda env create -f environment.yml
+#   conda activate serpent-arena
+name: serpent-arena
+channels:
+  - conda-forge
+dependencies:
+  - cmake>=3.21
+  - make
+  - c-compiler     # gcc on Linux, clang on macOS
+  - gcovr          # coverage reports (optional)
+  - clang-format   # code formatting (optional)
