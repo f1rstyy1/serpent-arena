@@ -80,6 +80,10 @@ static void test_tcp_listen_connect_on_loopback(void)
     int client = -1;
     CHECK_EQ_INT(sa_net_connect("127.0.0.1", port, 3000, &client), SA_OK);
     CHECK_EQ_INT(sa_net_configure_stream(client, 500), SA_OK);
+    /* The listener is non-blocking: connect() can return before the kernel
+     * queues the connection, so wait for it instead of racing accept()
+     * (flaked on macOS CI with EAGAIN). */
+    CHECK_EQ_INT(sa_net_wait_readable(listener, 1000), SA_OK);
     int server_side = accept(listener, NULL, NULL);
     CHECK(server_side >= 0);
 
