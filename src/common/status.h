@@ -17,6 +17,17 @@
 #define SA_NODISCARD
 #endif
 
+/**
+ * Deliberately discards a status (best-effort calls such as a goodbye message
+ * on a connection we are closing anyway). A plain `(void)` cast does not
+ * silence GCC's warn_unused_result, and the macro also documents intent.
+ */
+#define SA_IGNORE(expr)                     \
+    do {                                    \
+        const sa_status sa_ignored_ = (expr); \
+        (void)sa_ignored_;                  \
+    } while (0)
+
 /** Result of a fallible operation. ::SA_OK is always zero. */
 typedef enum sa_status {
     SA_OK = 0,           /**< Success. */

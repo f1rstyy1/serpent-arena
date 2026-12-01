@@ -294,7 +294,7 @@ void sa_session_close(sa_session *session)
         uint8_t frame[SA_FRAME_HEADER_SIZE];
         size_t length = 0;
         if (sa_encode_bye(frame, sizeof frame, &length) == SA_OK) {
-            (void)sa_net_send_all(session->fd, frame, length); /* best effort */
+            SA_IGNORE(sa_net_send_all(session->fd, frame, length)); /* best effort */
         }
         (void)shutdown(session->fd, SHUT_RDWR); /* wakes the receiver at once */
     }

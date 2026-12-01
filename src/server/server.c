@@ -70,7 +70,7 @@ static void send_reject(int fd, sa_reject_reason reason)
     uint8_t frame[SA_FRAME_HEADER_SIZE + 1];
     size_t length = 0;
     if (sa_encode_reject(&msg, frame, sizeof frame, &length) == SA_OK) {
-        (void)sa_net_send_all(fd, frame, length); /* best effort: we hang up anyway */
+        SA_IGNORE(sa_net_send_all(fd, frame, length)); /* best effort: we hang up anyway */
     }
 }
 

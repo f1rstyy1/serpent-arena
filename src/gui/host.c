@@ -45,7 +45,7 @@ static void *bot_main(void *arg)
 {
     host_bot *bot = arg;
     sa_client_result result;
-    (void)sa_client_run(&bot->config, &result); /* bots are best effort */
+    SA_IGNORE(sa_client_run(&bot->config, &result)); /* bots are best effort */
     return NULL;
 }
 

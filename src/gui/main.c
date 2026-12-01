@@ -309,7 +309,7 @@ static void handle_steering(app *a)
     };
     for (size_t i = 0; i < sizeof bindings / sizeof bindings[0]; ++i) {
         if (IsKeyPressed(bindings[i].key)) {
-            (void)sa_session_steer(a->session, bindings[i].direction); /* failure shows up in poll */
+            SA_IGNORE(sa_session_steer(a->session, bindings[i].direction)); /* failure shows up in poll */
         }
     }
 }
@@ -391,7 +391,7 @@ static void screen_game(app *a)
     }
     handle_steering(a);
     if (a->host != NULL && IsKeyPressed(KEY_B)) {
-        (void)sa_host_add_bot(a->host); /* SA_ERR_FULL simply means "no more bots" */
+        SA_IGNORE(sa_host_add_bot(a->host)); /* SA_ERR_FULL simply means "no more bots" */
     }
     if (IsKeyPressed(KEY_ESCAPE)) {
         leave_game(a);
@@ -537,7 +537,7 @@ int main(int argc, char **argv)
     if (launch.host) {
         action_host(&a);
         for (unsigned long i = 0; a.host != NULL && i < launch.bots; ++i) {
-            (void)sa_host_add_bot(a.host); /* bounded by --bots validation */
+            SA_IGNORE(sa_host_add_bot(a.host)); /* bounded by --bots validation */
         }
     } else if (launch.join) {
         action_join(&a);
