@@ -186,7 +186,7 @@ static void test_player_slot_is_freed_on_disconnect(void)
     /* The server needs a moment to notice; retry for up to ~2 s. */
     int id = -1;
     for (int attempt = 0; attempt < 40 && id < 0; ++attempt) {
-        usleep(50000);
+        sa_test_sleep_ms(50);
         int fd = connect_raw(port);
         id = join_raw(fd, "newcomer");
         if (id >= 0) {
@@ -250,7 +250,7 @@ static void test_trickling_handshake_is_cut_off(void)
     /* Keep sending one byte every 100 ms, past the 400 ms deadline. */
     sa_status status = SA_OK;
     for (int i = 0; i < 10 && status == SA_OK; ++i) {
-        usleep(100000);
+        sa_test_sleep_ms(100);
         const uint8_t byte = 'x';
         status = sa_net_send_all(fd, &byte, 1);
     }
@@ -325,10 +325,10 @@ static void test_signal_does_not_kill_accept_loop(void)
     sigaction(SIGUSR1, &action, NULL);
 
     const uint16_t port = start_server();
-    usleep(50000);
+    sa_test_sleep_ms(50);
     for (int i = 0; i < 5; ++i) {
         pthread_kill(g_server_thread, SIGUSR1);
-        usleep(20000);
+        sa_test_sleep_ms(20);
     }
     int fd = connect_raw(port);
     CHECK(join_raw(fd, "survivor") >= 0); /* still serving */

@@ -19,19 +19,13 @@ static long long now_ms(void)
     return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
-static void sleep_ms(long ms)
-{
-    const struct timespec pause = {ms / 1000, (ms % 1000) * 1000000L};
-    nanosleep(&pause, NULL);
-}
-
 /* Polls until the session reaches @p wanted (or ENDED); returns the last info. */
 static sa_session_info wait_state(sa_session *session, sa_session_state wanted)
 {
     const long long deadline = now_ms() + WAIT_MS;
     sa_session_info info = sa_session_poll(session);
     while (info.state != wanted && info.state != SA_SESSION_ENDED && now_ms() < deadline) {
-        sleep_ms(STEP_MS);
+        sa_test_sleep_ms(STEP_MS);
         info = sa_session_poll(session);
     }
     return info;
@@ -47,7 +41,7 @@ static bool wait_snapshot(sa_session *session, sa_snapshot *snap, uint8_t self_i
         if (sa_session_latest(session, snap, &seq) && predicate(snap, self_id)) {
             return true;
         }
-        sleep_ms(STEP_MS);
+        sa_test_sleep_ms(STEP_MS);
     }
     return false;
 }
@@ -157,14 +151,14 @@ static void test_close_while_connecting_returns_immediately(void)
 
     sa_session *session = NULL;
     CHECK_EQ_INT(sa_session_start("127.0.0.1", port, "carol", &session), SA_OK);
-    sleep_ms(50);
+    sa_test_sleep_ms(50);
     CHECK_EQ_INT(sa_session_poll(session).state, SA_SESSION_CONNECTING);
 
     const long long started = now_ms();
     sa_session_close(session);
     CHECK(now_ms() - started < 100);
     sa_net_close(&listener); /* lets the detached thread finish and free */
-    sleep_ms(100);
+    sa_test_sleep_ms(100);
 }
 
 static void test_session_ends_when_host_leaves(void)
@@ -210,7 +204,7 @@ static void test_host_bots_join_and_are_capped(void)
     const long long deadline = now_ms() + WAIT_MS;
     while ((full.player_count < SA_MAX_PLAYERS) && now_ms() < deadline) {
         (void)sa_session_latest(session, &full, &seq);
-        sleep_ms(STEP_MS);
+        sa_test_sleep_ms(STEP_MS);
     }
     CHECK_EQ_INT(full.player_count, SA_MAX_PLAYERS);
 

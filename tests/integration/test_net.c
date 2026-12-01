@@ -5,7 +5,6 @@
 #include <pthread.h>
 #include <signal.h>
 #include <sys/socket.h>
-#include <time.h>
 #include <unistd.h>
 
 static void make_pair(int fds[2])
@@ -131,8 +130,7 @@ static void *trickle_writer(void *arg)
         if (sa_net_send_all(fd, &byte, 1) != SA_OK) {
             break;
         }
-        const struct timespec pause = {0, 50000000L}; /* 50 ms between bytes */
-        nanosleep(&pause, NULL);
+        sa_test_sleep_ms(50); /* 50 ms between bytes */
     }
     return NULL;
 }

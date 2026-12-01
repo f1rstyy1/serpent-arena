@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static int sa_test_failures = 0;
 static int sa_test_count = 0;
@@ -44,6 +45,13 @@ static int sa_test_count = 0;
             ++sa_test_failures;                                                                \
         }                                                                                      \
     } while (0)
+
+/* Portable millisecond sleep (usleep is not part of POSIX.1-2008). */
+static inline void sa_test_sleep_ms(long ms)
+{
+    const struct timespec pause = {ms / 1000, (ms % 1000) * 1000000L};
+    nanosleep(&pause, NULL);
+}
 
 #define RUN_TEST(fn)                                                       \
     do {                                                                   \
