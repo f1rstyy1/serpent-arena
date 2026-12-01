@@ -31,44 +31,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(Threads REQUIRED)
 
-# --------------------------------------------------------------------------
-# Shared compiler settings, applied through an INTERFACE target so every
-# library, executable and test gets exactly the same flags.
-# --------------------------------------------------------------------------
-add_library(sa_build_settings INTERFACE)
-
-# Request POSIX.1-2008 (sockets, pthreads, termios, clock_gettime...).
-target_compile_definitions(sa_build_settings INTERFACE _POSIX_C_SOURCE=200809L)
-if(APPLE)
-    # Expose BSD extensions such as SO_NOSIGPIPE on macOS.
-    target_compile_definitions(sa_build_settings INTERFACE _DARWIN_C_SOURCE)
-endif()
-
-if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(sa_build_settings INTERFACE
-        -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes
-        -Wmissing-prototypes -Wformat=2 -Wundef -Wcast-qual -Wpointer-arith
-        -Wwrite-strings -Wvla)
-    if(SA_WARNINGS_AS_ERRORS)
-        target_compile_options(sa_build_settings INTERFACE -Werror)
-    endif()
-
-    if(SA_ENABLE_SANITIZERS)
-        target_compile_options(sa_build_settings INTERFACE
-            -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
-        target_link_options(sa_build_settings INTERFACE -fsanitize=address,undefined)
-    endif()
-    if(SA_ENABLE_TSAN)
-        target_compile_options(sa_build_settings INTERFACE -fsanitize=thread -fno-omit-frame-pointer)
-        target_link_options(sa_build_settings INTERFACE -fsanitize=thread)
-    endif()
-    if(SA_ENABLE_COVERAGE)
-        target_compile_options(sa_build_settings INTERFACE --coverage -O0 -g)
-        target_link_options(sa_build_settings INTERFACE --coverage)
-    endif()
-endif()
-
-target_link_libraries(sa_build_settings INTERFACE Threads::Threads)
+list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
+include(CompilerSettings)   # -> INTERFACE target sa_build_settings
 
 # --------------------------------------------------------------------------
 # Libraries: the code is split into small static libraries so tests can link
@@ -99,6 +63,11 @@ add_library(sa_client STATIC
     src/client/terminal.c)
 target_link_libraries(sa_client PUBLIC sa_common)
 
+# "Host game" support for the GUI: an in-process server plus bots. It has no
+# graphics dependency, so it is always built and unit-tested.
+add_library(sa_host STATIC src/gui/host.c)
+target_link_libraries(sa_host PUBLIC sa_server sa_client)
+
 # --------------------------------------------------------------------------
 # Executables
 # --------------------------------------------------------------------------
@@ -108,11 +77,6 @@ target_link_libraries(arena-server PRIVATE sa_server)
 add_executable(arena-client src/client/main.c)
 target_link_libraries(arena-client PRIVATE sa_client)
 
-# "Host game" support for the GUI: an in-process server plus bots. It has no
-# graphics dependency, so it is always built and unit-tested.
-add_library(sa_host STATIC src/gui/host.c)
-target_link_libraries(sa_host PUBLIC sa_server sa_client)
-
 include(GNUInstallDirs)
 install(TARGETS arena-server arena-client RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
@@ -121,17 +85,7 @@ install(TARGETS arena-server arena-client RUNTIME DESTINATION ${CMAKE_INSTALL_BI
 # downloaded with -DSA_FETCH_RAYLIB=ON. Without raylib only the GUI is skipped.
 # --------------------------------------------------------------------------
 if(SA_BUILD_GUI)
-    find_package(raylib 5.0 CONFIG QUIET)
-    if(NOT raylib_FOUND AND SA_FETCH_RAYLIB)
-        include(FetchContent)
-        set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-        set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
-        FetchContent_Declare(raylib
-            URL https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz
-            URL_HASH SHA256=aea98ecf5bc5c5e0b789a76de0083a21a70457050ea4cc2aec7566935f5e258e)
-        FetchContent_MakeAvailable(raylib)
-        set(raylib_FOUND TRUE)
-    endif()
+    include(Raylib)          # sets raylib_FOUND (system, conda, Homebrew or download)
 
     if(raylib_FOUND)
         add_executable(arena-gui

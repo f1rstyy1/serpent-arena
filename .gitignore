@@ -16,6 +16,7 @@ dist/
 *.zip
 
 # Course hand-outs (instructor material, not ours to publish)
+course/
 Document.pdf
 Projects Ideas.pdf
 

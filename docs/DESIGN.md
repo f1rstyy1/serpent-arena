@@ -145,7 +145,7 @@ protocol logic exists only once.
 "Host game" (`gui/host.c`) reuses the server *library* in-process on a
 background thread, plus bot clients (`sa_client_run` with `bot = true`) on
 their own threads. A player can host without a terminal, and `host.c`, which
-has no raylib dependency, is unit-tested (`tests/test_gui_net.c`). It also
+has no raylib dependency, is unit-tested (`tests/integration/test_gui_net.c`). It also
 lists this machine's LAN IPv4 addresses (`getifaddrs`, private ranges first,
 loopback and link-local skipped), so the host sees exactly what to tell
 friends.
